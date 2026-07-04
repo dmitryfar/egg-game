@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ну, погоди! — Лови яйца</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="fx"></canvas>
+    <div id="decor"></div>
+    <div id="hud">
+      <div id="score">0000</div>
+      <div id="lives"></div>
+    </div>
+    <div id="overlay">
+      <div class="panel" id="panel-start">
+        <h1 class="game-title">НУ, ПОГОДИ!</h1>
+        <p class="subtitle">Лови яйца корзинкой — она следует за твоими руками</p>
+        <button id="btn-start" class="big-btn">Играть</button>
+        <p class="hint">Разреши доступ к камере, встань подальше, чтобы было видно руки</p>
+      </div>
+      <div class="panel hidden" id="panel-gameover">
+        <h1 class="game-title">ИГРА ОКОНЧЕНА</h1>
+        <p class="final-score">Очки: <span id="final-score">0</span></p>
+        <button id="btn-restart" class="big-btn">Ещё раз</button>
+      </div>
+      <div class="panel hidden" id="panel-loading">
+        <h1 class="game-title small">Загрузка…</h1>
+        <p class="subtitle" id="loading-msg">Включаем камеру и модель распознавания</p>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

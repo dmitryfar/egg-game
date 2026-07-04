@@ -1,0 +1,196 @@
+/* ===== Base layout (do not delete these rules — extend below/at end) ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { width: 100%; height: 100%; overflow: hidden; background: #cfe8cf; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#cam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* selfie mirror */
+  z-index: 1;
+}
+
+canvas#fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#decor {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#overlay.hidden, .panel.hidden { display: none; }
+
+/* ===== Theme ===== */
+
+/* --- HUD --- */
+#hud {
+  padding-top: 12px;
+  gap: 6px;
+}
+
+#score {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: clamp(36px, 6vh, 64px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #4a4038;
+  background: rgba(255, 247, 234, 0.75);
+  border-radius: 999px;
+  padding: 2px 28px 2px 34px;
+  box-shadow: 0 4px 18px rgba(90, 70, 50, 0.18);
+}
+
+#lives {
+  display: flex;
+  gap: 8px;
+}
+
+.life {
+  font-size: clamp(20px, 3.2vh, 32px);
+  filter: drop-shadow(0 2px 4px rgba(90, 70, 50, 0.25));
+}
+
+.life.off {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+/* --- Overlay --- */
+#overlay {
+  background: rgba(255, 247, 234, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.panel {
+  background: #fff7ea;
+  border: 3px solid #e8d5b5;
+  border-radius: 28px;
+  box-shadow: 0 12px 40px rgba(90, 70, 50, 0.2);
+  padding: 44px 56px;
+  text-align: center;
+  max-width: min(560px, 88vw);
+  font-family: 'Segoe UI', 'Segoe UI Rounded', system-ui, sans-serif;
+}
+
+.game-title {
+  color: #c96a5a;
+  font-size: clamp(34px, 6vw, 56px);
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+}
+
+.game-title.small { font-size: clamp(24px, 4vw, 36px); }
+
+.subtitle, .hint {
+  color: #6f6357;
+  font-size: 18px;
+  margin-bottom: 22px;
+  line-height: 1.45;
+}
+
+.hint {
+  font-size: 14px;
+  opacity: 0.8;
+  margin-top: 18px;
+  margin-bottom: 0;
+}
+
+.final-score {
+  color: #4a4038;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.big-btn {
+  background: #9ccc9c;
+  color: #2f5d3a;
+  border: none;
+  border-radius: 999px;
+  padding: 16px 48px;
+  font-size: 24px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(60, 110, 60, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.big-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  background: #a9d6a9;
+  box-shadow: 0 10px 26px rgba(60, 110, 60, 0.35);
+}
+
+.big-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* --- Decor animations (classes used inside the decor SVG) --- */
+.dk-cloud {
+  animation: dk-drift 8s ease-in-out infinite alternate;
+}
+
+.dk-hen {
+  animation: dk-bob 4s ease-in-out infinite;
+}
+
+.dk-flower {
+  animation: dk-sway 5s ease-in-out infinite alternate;
+  transform-origin: bottom center;
+  transform-box: fill-box;
+}
+
+@keyframes dk-drift {
+  from { transform: translateX(-14px); }
+  to   { transform: translateX(14px); }
+}
+
+@keyframes dk-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+@keyframes dk-sway {
+  from { transform: rotate(-2deg); }
+  to   { transform: rotate(2deg); }
+}
