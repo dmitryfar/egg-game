@@ -16,8 +16,8 @@ export class Renderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  /** Draw one frame: eggs, basket, particles. */
-  draw(game, basket) {
+  /** Draw one frame: eggs, wolf mask, basket, particles. */
+  draw(game, basket, mask) {
     const ctx = this.ctx;
     const now = performance.now();
     const dt = Math.min(0.05, (now - this._lastNow) / 1000);
@@ -28,6 +28,7 @@ export class Renderer {
     this._spawnParticles(game.consumeEvents());
 
     for (const egg of game.eggs) this._drawEgg(egg);
+    if (mask) mask.draw(ctx);
     this._drawBasket(basket);
     this._updateAndDrawParticles(dt);
   }

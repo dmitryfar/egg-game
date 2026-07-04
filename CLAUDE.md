@@ -40,7 +40,21 @@ js/main.js           orchestrator: rAF loop, HUD text, overlay flow, resize
 js/utils.js          clamp, lerp, mapVideoToStage (video→stage coordinate math),
                      smoothFactor (frame-rate independent exponential easing)
 js/pose.js           PoseTracker — webcam + MediaPipe PoseLandmarker, returns
-                     wrists/elbows in stage pixels (already mirrored)
+                     wrists/elbows + head landmarks (nose/eyes/ears) in stage
+                     pixels (already mirrored); head uses a lower visibility
+                     threshold (0.3) so the far ear survives in profile
+js/mask.js           WolfMask — wolf mask "worn" on the player's head; loads
+                     image-stock-samples/mask-wolf.png, removes the white bg
+                     with an edge flood fill (interior whites survive), splits
+                     sprites by transparent column gaps (NOT fixed thirds —
+                     the front sprite crosses the 1/3 boundary), picks
+                     front/left/right sprite from head yaw with hysteresis +
+                     120 ms debounce, follows the head with smoothing
+js/music.js          Music — self-contained 8-bit chiptune loop («Во поле
+                     берёза стояла», public domain), WebAudio square lead +
+                     triangle bass + noise hats, lookahead setInterval
+                     scheduler (survives rAF throttling), setLevel() nudges
+                     tempo with difficulty, toggleMute() wired to #btn-mute
 js/basket.js         Basket — smooths hand position into basket x/y/angle/width,
                      containsPoint() for catch detection
 js/game.js           Game — spawning, rolling-then-falling egg physics, score/
@@ -86,8 +100,14 @@ corners and leave the central ~55-60% clear so the player stays visible.
   an explicit design choice (see conversation / product intent) to make the
   free-roaming hand tracking actually matter, rather than just gating movement
   between four hotspots.
-- Difficulty ramps with score: spawn interval shrinks (2.2s → 0.7s floor),
-  roll time shrinks (2.4s → 1.1s floor). 3 lives; game over at 0.
+- Difficulty is gradual and stepwise like the original device:
+  `level = floor(score / 8)`; spawn interval `max(0.9, 2.4·0.92^level)` s,
+  roll time `max(1.2, 2.6·0.94^level)` s, and a concurrency cap of
+  `min(2 + floor(level/2), 6)` eggs alive at once — the first level never has
+  more than 2 eggs on screen. 3 lives; game over at 0. Basket smoothing is
+  One-Euro-style (speed-adaptive cutoff 8–30 Hz) with a 0.35 s grace window
+  when one wrist briefly drops out (midpoint estimated from the survivor +
+  last wrist-to-wrist offset — no snap).
 - Visual style is pastel/soft-cartoon, referenced from `image-stock-samples/`
   (especially the pastel Электроника redraw) — warm creams, sage green,
   lavender, dusty pink/red. Keep new visuals consistent with that palette

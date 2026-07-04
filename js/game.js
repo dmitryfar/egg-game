@@ -6,6 +6,7 @@ export class Game {
     this.state = 'idle'; // 'idle' | 'playing' | 'gameover'
     this.score = 0;
     this.lives = 3;
+    this.level = 0; // = floor(score / 8); main.js may read it (music tempo)
     this.eggs = [];
     this.ramps = [];
     this.stageW = 0;
@@ -29,6 +30,7 @@ export class Game {
   start() {
     this.score = 0;
     this.lives = 3;
+    this.level = 0;
     this.eggs = [];
     this._events = [];
     this._spawnTimer = 1.2;
@@ -53,7 +55,8 @@ export class Game {
   }
 
   _spawnInterval() {
-    const base = Math.max(0.7, 2.2 - this.score * 0.035);
+    // Stepwise, gradual — like the original device: shrinks per level, floored.
+    const base = Math.max(0.9, 2.4 * Math.pow(0.92, this.level));
     return base * (0.85 + Math.random() * 0.3);
   }
 
@@ -78,32 +81,39 @@ export class Game {
   update(dt, basket) {
     if (this.state !== 'playing') return;
 
+    this.level = Math.floor(this.score / 8);
+
     const H = this.stageH;
     const eggR = clamp(H * 0.028, 14, 26);
 
-    // spawning
+    // spawning — capped concurrency: never more than min(2 + level/2, 6) eggs
     this._spawnTimer -= dt;
     if (this._spawnTimer <= 0) {
-      const ramp = this._pickRamp();
-      if (ramp) {
-        this.eggs.push({
-          x: ramp.start.x,
-          y: ramp.start.y,
-          angle: 0,
-          phase: 'rolling',
-          rampId: ramp.id,
-          r: eggR,
-          t: 0,
-          vx: 0,
-          vy: 0,
-        });
-        this._recentRamps.unshift(ramp.id);
-        this._recentRamps.length = Math.min(this._recentRamps.length, 2);
+      const maxEggs = Math.min(2 + Math.floor(this.level / 2), 6);
+      if (this.eggs.length >= maxEggs) {
+        this._spawnTimer = 0.2; // at the cap — retry shortly after a slot frees
+      } else {
+        const ramp = this._pickRamp();
+        if (ramp) {
+          this.eggs.push({
+            x: ramp.start.x,
+            y: ramp.start.y,
+            angle: 0,
+            phase: 'rolling',
+            rampId: ramp.id,
+            r: eggR,
+            t: 0,
+            vx: 0,
+            vy: 0,
+          });
+          this._recentRamps.unshift(ramp.id);
+          this._recentRamps.length = Math.min(this._recentRamps.length, 2);
+        }
+        this._spawnTimer = this._spawnInterval();
       }
-      this._spawnTimer = this._spawnInterval();
     }
 
-    const rollTime = Math.max(1.1, 2.4 - this.score * 0.02);
+    const rollTime = Math.max(1.2, 2.6 * Math.pow(0.94, this.level));
     const g = H * 1.35;
     const floorY = H - H * 0.045;
 

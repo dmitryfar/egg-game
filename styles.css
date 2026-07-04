@@ -165,6 +165,26 @@ canvas#fx {
   transform: translateY(0) scale(0.98);
 }
 
+/* --- Mute button --- */
+#btn-mute {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 247, 234, 0.75);
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(90, 70, 50, 0.18);
+  transition: transform 0.15s ease;
+}
+
+#btn-mute:hover { transform: scale(1.08); }
+#btn-mute.muted { opacity: 0.55; }
+
 /* --- Decor animations (classes used inside the decor SVG) --- */
 .dk-cloud {
   animation: dk-drift 8s ease-in-out infinite alternate;

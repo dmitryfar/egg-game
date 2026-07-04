@@ -5,18 +5,30 @@ const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
 // MediaPipe Pose landmark indices.
+const NOSE = 0;
+const LEFT_EYE = 2;
+const RIGHT_EYE = 5;
+const LEFT_EAR = 7;
+const RIGHT_EAR = 8;
 const LEFT_ELBOW = 13;
 const RIGHT_ELBOW = 14;
 const LEFT_WRIST = 15;
 const RIGHT_WRIST = 16;
 
 const VISIBILITY_THRESHOLD = 0.5;
+// Head landmarks stay usable at lower confidence (e.g. the far ear in profile).
+const HEAD_VISIBILITY_THRESHOLD = 0.3;
 
 const EMPTY_HANDS = Object.freeze({
   leftWrist: null,
   rightWrist: null,
   leftElbow: null,
   rightElbow: null,
+  nose: null,
+  leftEye: null,
+  rightEye: null,
+  leftEar: null,
+  rightEar: null,
 });
 
 export class PoseTracker {
@@ -117,11 +129,11 @@ export class PoseTracker {
     const lm = this._landmarks;
     if (!lm) return { ...EMPTY_HANDS };
 
-    const pick = (index) => {
+    const pick = (index, threshold = VISIBILITY_THRESHOLD) => {
       const p = lm[index];
       if (!p) return null;
       // Some builds omit visibility — treat undefined as visible.
-      if (p.visibility !== undefined && p.visibility < VISIBILITY_THRESHOLD) return null;
+      if (p.visibility !== undefined && p.visibility < threshold) return null;
       // Video is CSS-mirrored, so mirror x before mapping to stage pixels.
       return mapVideoToStage(1 - p.x, p.y, video.videoWidth, video.videoHeight, stageW, stageH);
     };
@@ -131,6 +143,11 @@ export class PoseTracker {
       rightWrist: pick(RIGHT_WRIST),
       leftElbow: pick(LEFT_ELBOW),
       rightElbow: pick(RIGHT_ELBOW),
+      nose: pick(NOSE, HEAD_VISIBILITY_THRESHOLD),
+      leftEye: pick(LEFT_EYE, HEAD_VISIBILITY_THRESHOLD),
+      rightEye: pick(RIGHT_EYE, HEAD_VISIBILITY_THRESHOLD),
+      leftEar: pick(LEFT_EAR, HEAD_VISIBILITY_THRESHOLD),
+      rightEar: pick(RIGHT_EAR, HEAD_VISIBILITY_THRESHOLD),
     };
   }
 }

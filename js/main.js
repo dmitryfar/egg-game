@@ -3,6 +3,8 @@ import { Basket } from './basket.js';
 import { Game } from './game.js';
 import { Renderer } from './render.js';
 import { buildDecor, getRamps } from './decor.js';
+import { WolfMask } from './mask.js';
+import { Music } from './music.js';
 
 const stage = document.getElementById('stage');
 const video = document.getElementById('cam');
@@ -21,11 +23,14 @@ const pose = new PoseTracker();
 const basket = new Basket();
 const game = new Game();
 const renderer = new Renderer(canvas);
+const mask = new WolfMask();
+const music = new Music();
 
 let poseReady = false;
 let lastT = 0;
 let lastScore = -1;
 let lastLives = -1;
+let lastLevel = -1;
 
 function showPanel(panel) {
   overlay.classList.remove('hidden');
@@ -74,15 +79,22 @@ function loop(t) {
   if (poseReady) {
     const hands = pose.update(t, w, h);
     basket.update(hands, dt, w, h);
+    mask.update(hands, dt);
   }
 
   game.update(dt, basket);
-  renderer.draw(game, basket);
+  renderer.draw(game, basket, mask);
   updateHud();
+
+  if (game.state === 'playing' && game.level !== lastLevel) {
+    lastLevel = game.level;
+    music.setLevel(game.level);
+  }
 
   if (game.state === 'gameover' && panelGameover.classList.contains('hidden')) {
     finalScoreEl.textContent = String(game.score);
     showPanel(panelGameover);
+    music.stop();
   }
 
   requestAnimationFrame(loop);
@@ -92,11 +104,14 @@ async function begin() {
   showPanel(panelLoading);
   try {
     if (!poseReady) {
+      mask.load(); // non-blocking: the game works even if the sprite fails
       await pose.init(video);
       poseReady = true;
     }
     hideOverlay();
     game.start();
+    lastLevel = -1;
+    music.start();
   } catch (err) {
     console.error(err);
     loadingMsg.textContent = 'Не получилось: ' + (err && err.message ? err.message : err);
@@ -105,6 +120,13 @@ async function begin() {
 
 document.getElementById('btn-start').addEventListener('click', begin);
 document.getElementById('btn-restart').addEventListener('click', begin);
+
+const btnMute = document.getElementById('btn-mute');
+btnMute.addEventListener('click', () => {
+  const muted = music.toggleMute();
+  btnMute.textContent = muted ? '🔇' : '🔊';
+  btnMute.classList.toggle('muted', muted);
+});
 
 window.addEventListener('resize', layout);
 layout();

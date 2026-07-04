@@ -46,9 +46,58 @@ export class PoseTracker {
     rightWrist: {x,y} | null,
     leftElbow:  {x,y} | null,
     rightElbow: {x,y} | null,
+    // head landmarks (visibility threshold 0.3 — the far ear in profile is dim):
+    nose:     {x,y} | null,
+    leftEye:  {x,y} | null,
+    rightEye: {x,y} | null,
+    leftEar:  {x,y} | null,
+    rightEar: {x,y} | null,
   }
 }
 ```
+
+## js/mask.js  (wolf mask "worn" on the player's head)
+
+Sprite sheet: `image-stock-samples/mask-wolf.png` (1536×1024, white background,
+3 sprites in equal horizontal thirds: [0] front-facing, [1] profile facing
+screen-LEFT, [2] profile facing screen-RIGHT).
+
+```js
+export class WolfMask {
+  /** Load the sheet, remove the white background (flood fill from the outer
+      edges so interior whites — eye sclera, teeth — survive), split into 3
+      sprites, compute per-sprite content bounding boxes. */
+  async load(): Promise<void>
+  /** head = the pose.update() result (nose/eyes/ears fields). Smooths position,
+      size and roll; picks the sprite from head yaw with hysteresis so it never
+      flickers at the boundary. Fades out when the head is lost. */
+  update(head, dt): void
+  /** Draw on the game canvas (called between eggs and basket). No-op until
+      load() resolves and a head has been seen. */
+  draw(ctx): void
+}
+```
+
+Yaw metric: r = (nose.x − earMid.x) / earDist, clamped; |r| small → front,
+r negative → screen-left profile, positive → screen-right. Hysteresis:
+enter profile at |r| > 0.4, return to front at |r| < 0.25.
+
+## js/music.js  (8-bit background music)
+
+```js
+export class Music {
+  start(): void          // begin looping chiptune; lazy AudioContext (first call
+                         // follows a user gesture), ctx.resume() if suspended
+  stop(): void           // fade out quickly and stop scheduling
+  setLevel(n): void      // difficulty level 0.. — nudges tempo up slightly, capped
+  toggleMute(): boolean  // returns new muted state; keeps scheduling while muted=gain 0
+}
+```
+
+Pure WebAudio synth (square lead, triangle bass, noise hats), no audio assets.
+Melody: «Во поле берёза стояла» (public-domain folk), cheerful arrangement,
+master gain ≈ 0.07 so SFX stay audible. Lookahead scheduler (setInterval ~100ms,
+schedule ~300ms ahead) so it survives rAF throttling.
 
 Use `@mediapipe/tasks-vision` from jsdelivr CDN, `pose_landmarker_lite` float16 model from
 `storage.googleapis.com/mediapipe-models/...`, `runningMode: "VIDEO"`, GPU delegate with
@@ -75,8 +124,12 @@ export class Basket {
 }
 ```
 
-Smoothing: critically-damped spring or exponential smoothing (~10–15 Hz cutoff) — snappy
-but no jitter. Clamp position into stage bounds.
+Smoothing: speed-adaptive exponential smoothing (One-Euro-style): low cutoff when the
+hands are slow (kills jitter), higher cutoff when they move fast (kills lag). Mode
+switches (two hands ↔ one hand) get a short grace window (~0.35 s): if one wrist
+drops out briefly, keep estimating the midpoint from the surviving wrist plus the
+last-known wrist-to-wrist offset instead of snapping the basket onto one hand.
+Clamp position into stage bounds.
 
 ## js/decor.js  (Agent: art)
 
@@ -125,7 +178,11 @@ export class Game {
 }
 ```
 
-Difficulty: spawn interval from ~2200ms down to ~700ms; roll & fall speeds scale up gently.
+Difficulty (like the original device — gradual, stepwise, never sudden):
+`level = floor(score / 8)`. Per level: spawnInterval = max(0.9, 2.4·0.92^level) s,
+rollTime = max(1.2, 2.6·0.94^level) s, and a concurrency cap — never more than
+`min(2 + floor(level / 2), 6)` eggs alive at once (skip spawning at the cap).
+The first level must feel calm: at most 2 eggs on screen, unhurried rolls.
 Optional but wanted: tiny WebAudio synth blips (catch = cheerful blip, crack = low thud,
 game over = short descending arpeggio) — self-contained in game.js or a small sound.js,
 init on first user gesture.
